@@ -210,7 +210,7 @@ export const siteConfig: SiteConfig = {
   keywords: ['nonprofit', 'charity', 'donate', 'volunteer', 'Education & Empowerment, Inc.'],
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
-  social: [],
+  social: [{ label: '', href: '' }],
   ein: '',
   phone: { display: '', tel: '' },
   addresses: [
@@ -238,7 +238,7 @@ export const siteConfig: SiteConfig = {
 
   // Footer-standard fields still awaiting the charity; each renders a visible
   // 'awaiting information' placeholder until it is filled in.
-  pending: ['donationUrl', 'volunteerUrl', 'ein', 'phone', 'guidestar', 'social', 'team'],
+  pending: ['donationUrl', 'volunteerUrl', 'ein', 'phone', 'guidestar', 'team'],
 }
 
 function configuredBasePath(): string {
