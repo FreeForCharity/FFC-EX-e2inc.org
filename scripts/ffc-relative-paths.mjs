@@ -52,6 +52,7 @@ const ATTR =
   /(\s(?:src|href|poster|action|data-src|data-bg|data-href|data-lazy-src|data-url)=)(["'])(\/[^"']*)\2/gi
 const SRCSET = /(\s(?:srcset|data-srcset|data-lazy-srcset)=)(["'])([^"']*)\2/gi
 const CSS_URL = /(url\(\s*)("|'|&quot;|&#0?39;|&#x27;)?(\/(?!\/))/gi
+const CSS_UP = /(url\(\s*)("|'|&quot;|&#0?39;|&#x27;)?((?:\.\.\/)+)/gi
 
 /** httrack sometimes climbs past the site root (`../x` on the home page): clamp to `depth`. */
 function clamp(url, depth) {
@@ -76,6 +77,7 @@ export function relativizeHtml(html, depth) {
           .join(',')}${q}`
     )
     .replace(CSS_URL, (m, a, q = '') => `${a}${q}${up}`)
+    .replace(CSS_UP, (m, a, q = '', ups) => `${a}${q}${clamp(ups, depth)}`)
     .replace(/https:\/\/fonts\.gstatic\.com\/s\//g, `${up}fonts.gstatic.com/s/`)
     .replace(/(["'])\\\/(wp-content|wp-includes|_ffc-assets)\\\//g, `$1${upEsc}$2\\/`)
     .replace(/new URL\(p%2cwindow\.location\.[a-z/.]+?\)/g, 'new URL(p,window.location.href)')
@@ -85,6 +87,7 @@ export function relativizeCss(css, depth) {
   const up = depth ? '../'.repeat(depth) : './'
   return String(css)
     .replace(CSS_URL, (m, a, q = '') => `${a}${q}${up}`)
+    .replace(CSS_UP, (m, a, q = '', ups) => `${a}${q}${clamp(ups, depth)}`)
     .replace(/https:\/\/fonts\.gstatic\.com\/s\//g, `${up}fonts.gstatic.com/s/`)
 }
 
