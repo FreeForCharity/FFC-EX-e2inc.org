@@ -108,6 +108,11 @@ export function rebuild404(outDir) {
   out = out.replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '')
   out = out.replace(/<\/title>/i, '</title><meta name="robots" content="noindex">')
   writeFileSync(p, out)
+  // Next also exports the same template page as /404/ and /_not-found/.
+  for (const dir of ['404', '_not-found']) {
+    const alt = join(outDir, dir, 'index.html')
+    if (existsSync(alt)) writeFileSync(alt, out)
+  }
   return true
 }
 
