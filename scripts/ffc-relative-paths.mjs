@@ -19,14 +19,32 @@
  *     (`new URL(p%2cwindow.location.html)`);
  *  5. out/404.html: the template's 404 (template header/footer, FFC's GTM
  *     container, "Awaiting information" placeholders) is rebuilt inside the
- *     site's own design, with a <base> so it renders at any depth.
+ *     site's own design, with a <base> so it renders at any depth; the
+ *     duplicate /404/ and /_not-found/ pages (served as 200) are removed;
+ *  6. policy pages and the 404 no longer highlight Home in the menu.
  *
  *   node scripts/ffc-relative-paths.mjs [outDir]       (default: out)
  */
-import { readdirSync, readFileSync, statSync, writeFileSync, existsSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync, writeFileSync, existsSync, rmSync } from 'node:fs'
 import { join, relative, resolve, sep, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { wrapPolicyPage, isNextBuilt } from './ffc-wrap-policy-pages.mjs'
+import { wrapPolicyPage, isNextBuilt, POLICY_ROUTES } from './ffc-wrap-policy-pages.mjs'
+
+/**
+ * The wrapped pages reuse the home page's menu, so Home stays highlighted as
+ * the current page. Drop the "current" classes from the menu <li> tags only
+ * (the CSS rules that style them are left alone).
+ */
+export function unhighlightHome(html) {
+  return String(html)
+    .replace(/<li\b[^>]*>/gi, (tag) =>
+      tag.replace(
+        / (current-menu-item|current_page_item|current-menu-ancestor|current-menu-parent)\b/g,
+        ''
+      )
+    )
+    .replace(/(<a\b[^>]*?) aria-current="page"/gi, '$1')
+}
 
 const BASE = (process.env.NEXT_PUBLIC_BASE_PATH || '').replace(/\/$/, '')
 
@@ -107,11 +125,11 @@ export function rebuild404(outDir) {
   out = out.replace(/<head([^>]*)>/i, (m) => m + base)
   out = out.replace(/<meta\b[^>]*name=["']robots["'][^>]*>/gi, '')
   out = out.replace(/<\/title>/i, '</title><meta name="robots" content="noindex">')
-  writeFileSync(p, out)
-  // Next also exports the same template page as /404/ and /_not-found/.
+  writeFileSync(p, unhighlightHome(out))
+  // Next also exports the same template page as /404/ and /_not-found/, which
+  // Pages would serve with HTTP 200. Real 404s use 404.html, so drop them.
   for (const dir of ['404', '_not-found']) {
-    const alt = join(outDir, dir, 'index.html')
-    if (existsSync(alt)) writeFileSync(alt, out)
+    rmSync(join(outDir, dir), { recursive: true, force: true })
   }
   return true
 }
@@ -125,7 +143,9 @@ export function run(outDir) {
     if (f.endsWith('.html')) {
       if (f === join(outDir, '404.html')) continue
       const src = readFileSync(f, 'utf8')
-      const out = relativizeHtml(src, depth)
+      const route = relative(outDir, dirname(f)).split(sep).join('/')
+      let out = relativizeHtml(src, depth)
+      if (POLICY_ROUTES.includes(route)) out = unhighlightHome(out)
       if (out !== src) {
         writeFileSync(f, out)
         html++
